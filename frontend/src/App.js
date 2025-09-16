@@ -1,29 +1,21 @@
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import axios from 'axios';
-
-// Set axios base URL for backend API
-axios.defaults.baseURL = 'http://localhost:8000';
-
-// Components
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
-
-// Pages
 import Home from './pages/Home';
 import Consultation from './pages/Consultation';
 import HealthRecords from './pages/HealthRecords';
 import Pharmacy from './pages/Pharmacy';
 import SymptomChecker from './pages/SymptomChecker';
 import AISymptomChecker from './pages/AISymptomChecker';
-// import AdminDashboard from './pages/AdminDashboard';
-import AdminLoginPage from './pages/AdminLoginPage';
 import DoctorDashboard from './pages/DoctorDashboard';
 import Emergency from './pages/Emergency';
 import Profile from './pages/Profile';
-
-// Offline storage setup
 import { initOfflineStorage } from './utils/offlineStorage';
+
+// Set axios base URL for backend API
+axios.defaults.baseURL = 'http://localhost:8000';
 
 // Auth context
 export const AuthContext = React.createContext();

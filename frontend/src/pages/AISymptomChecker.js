@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import axios from 'axios';
-import Card, { CardHeader, CardTitle, CardSubtitle } from '../../components/Card';
-import InteractiveCard from '../../components/InteractiveCard';
-import LoadingSpinner from '../../components/LoadingSpinner';
+import Card, { CardHeader, CardTitle, CardSubtitle } from '../components/Card';
+import InteractiveCard from '../components/InteractiveCard';
+import LoadingSpinner from '../components/LoadingSpinner';
 
 const AISymptomChecker = () => {
     const [symptoms, setSymptoms] = useState('');
@@ -37,7 +37,7 @@ const AISymptomChecker = () => {
         }
 
         try {
-            const response = await axios.post('/ai-symptom-checker/analyze', {
+            const response = await axios.post('/ai-symptom/analyze-symptoms', {
                 symptoms: symptomList,
                 symptom_description: symptomDescription,
                 patient_age: patientAge ? parseInt(patientAge) : null,
