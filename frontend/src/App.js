@@ -12,6 +12,9 @@ import AISymptomChecker from './pages/AISymptomChecker';
 import DoctorDashboard from './pages/DoctorDashboard';
 import Emergency from './pages/Emergency';
 import Profile from './pages/Profile';
+import AdminLoginPage from './pages/AdminLoginPage';
+import RegisterPage from './pages/RegisterPage';
+import AdminDashboard from './pages/AdminDashboard';
 import { initOfflineStorage } from './utils/offlineStorage';
 
 // Set axios base URL for backend API
@@ -141,18 +144,17 @@ function App() {
                   {user.role === 'doctor' && (
                     <Route path="/doctor-dashboard" element={<DoctorDashboard />} />
                   )}
-                  {/* {(user.role === 'admin' || user.role === 'gov_official') && (
+                  {(user.role === 'admin' || user.role === 'gov_official') && (
                     <Route path="/admin" element={<AdminDashboard />} />
-                  )} */}
+                  )}
                   <Route path="*" element={<Navigate to="/" replace />} />
                 </>
               ) : (
                 <>
                   <Route path="/" element={<LoginPage />} />
                   <Route path="/register" element={<RegisterPage />} />
-                  {/* <Route path="/admin-dashboard" element={
-              user?.role === 'admin' ? <AdminDashboard /> : <Navigate to="/admin-login" />
-            } /> */}
+                  <Route path="/admin-login" element={<AdminLoginPage />} />
+                  <Route path="*" element={<Navigate to="/" replace />} />
                 </>
               )}
             </Routes>
@@ -226,113 +228,6 @@ const LoginPage = () => {
           <div style={{ textAlign: 'center', marginTop: '1rem' }}>
             <p>Don't have an account? <a href="/register">Register here</a></p>
             <p><a href="/admin-login">Admin/Government Login</a></p>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-// Register Component
-const RegisterPage = () => {
-  const { register } = React.useContext(AuthContext);
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    password: '',
-    phone: '',
-    role: 'patient'
-  });
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setLoading(true);
-    setError('');
-
-    const result = await register(formData);
-    if (!result.success) {
-      setError(result.error);
-    }
-    setLoading(false);
-  };
-
-  return (
-    <div className="container">
-      <div style={{ maxWidth: '400px', margin: '2rem auto' }}>
-        <div className="card">
-          <div className="card-header">
-            <h2 className="card-title">Create Account</h2>
-            <p className="card-subtitle">Join the Rural Telemedicine Portal</p>
-          </div>
-          
-          {error && <div className="alert alert-danger">{error}</div>}
-          
-          <form onSubmit={handleSubmit}>
-            <div className="form-group">
-              <label className="form-label">Full Name</label>
-              <input
-                type="text"
-                className="form-control"
-                value={formData.name}
-                onChange={(e) => setFormData({...formData, name: e.target.value})}
-                required
-              />
-            </div>
-            
-            <div className="form-group">
-              <label className="form-label">Email</label>
-              <input
-                type="email"
-                className="form-control"
-                value={formData.email}
-                onChange={(e) => setFormData({...formData, email: e.target.value})}
-                required
-              />
-            </div>
-            
-            <div className="form-group">
-              <label className="form-label">Phone</label>
-              <input
-                type="tel"
-                className="form-control"
-                value={formData.phone}
-                onChange={(e) => setFormData({...formData, phone: e.target.value})}
-              />
-            </div>
-            
-            <div className="form-group">
-              <label className="form-label">Role</label>
-              <select
-                className="form-control form-select"
-                value={formData.role}
-                onChange={(e) => setFormData({...formData, role: e.target.value})}
-              >
-                <option value="patient">Patient</option>
-                <option value="doctor">Doctor</option>
-                <option value="admin">Admin</option>
-              </select>
-            </div>
-            
-            <div className="form-group">
-              <label className="form-label">Password</label>
-              <input
-                type="password"
-                className="form-control"
-                value={formData.password}
-                onChange={(e) => setFormData({...formData, password: e.target.value})}
-                required
-              />
-            </div>
-            
-            <button type="submit" className="btn btn-primary" style={{width: '100%'}} disabled={loading}>
-              {loading ? 'Creating account...' : 'Create Account'}
-            </button>
-          </form>
-          
-          <div style={{ textAlign: 'center', marginTop: '1rem' }}>
-            <p>Already have an account? <a href="/">Sign in here</a></p>
           </div>
         </div>
       </div>

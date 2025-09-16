@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from datetime import timedelta
 from database import get_db
 from models import User, Doctor, Patient
-from schemas import UserCreate, UserLogin, Token, UserResponse, DoctorCreate, PatientCreate
+from schemas import UserCreate, UserLogin, AdminLogin, Token, UserResponse, DoctorCreate, PatientCreate
 from utils import verify_password, get_password_hash, create_access_token, verify_token, ACCESS_TOKEN_EXPIRE_MINUTES
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
@@ -176,6 +176,51 @@ def login_user(user_credentials: UserLogin, db: Session = Depends(get_db)):
             headers={"WWW-Authenticate": "Bearer"},
         )
     
+    access_token_expires = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+    access_token = create_access_token(
+        data={"sub": user.email}, expires_delta=access_token_expires
+    )
+    
+    return {
+        "access_token": access_token,
+        "token_type": "bearer",
+        "user": UserResponse.model_validate(user)
+    }
+
+@router.post("/admin-login", response_model=Token)
+def admin_login(admin_credentials: AdminLogin, db: Session = Depends(get_db)):
+    # Predefined admin access codes for security
+    VALID_ADMIN_CODES = {
+        "RURAL_HEALTH_2024": "Primary admin access",
+        "GOV_HEALTH_ADMIN": "Government health official access",
+        "EMERGENCY_OVERRIDE": "Emergency administrative access"
+    }
+    
+    # Validate admin access code
+    if admin_credentials.admin_code not in VALID_ADMIN_CODES:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid admin access code",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    
+    # Validate user credentials
+    user = db.query(User).filter(User.email == admin_credentials.email).first()
+    if not user or not verify_password(admin_credentials.password, user.password):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Incorrect email or password",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    
+    # Verify user has admin or gov_official role
+    if user.role.value not in ["admin", "gov_official"]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="User does not have administrative privileges"
+        )
+    
+    # Create access token
     access_token_expires = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     access_token = create_access_token(
         data={"sub": user.email}, expires_delta=access_token_expires
