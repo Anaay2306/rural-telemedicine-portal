@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import func, and_
 from datetime import datetime, timedelta
 from database import get_db
-from models import User, Doctor, Patient, Consultation, Queue
+from models import User, Doctor, Patient, Queue, Record
 from routes.auth import get_current_user
 from typing import Dict, Any
 
@@ -43,15 +43,15 @@ def get_dashboard_stats(
     total_doctors = active_doctors_query.count()
     
     # Get active consultations (in progress)
-    active_consultations = db.query(Consultation).filter(
-        Consultation.status == "in_progress"
+    active_consultations = db.query(Queue).filter(
+        Queue.status == "in_progress"
     ).count()
     
     # Get emergency cases (high priority queue items or recent emergency consultations)
     emergency_cases = db.query(Queue).filter(
         and_(
             Queue.status.in_(["waiting", "in_progress"]),
-            Queue.priority == "high"
+            Queue.priority == 4
         )
     ).count()
     
@@ -121,10 +121,10 @@ def get_doctors_status(
     doctors_list = []
     for doctor, user in doctors_data:
         # Check if doctor has active consultations
-        active_consultations = db.query(Consultation).filter(
+        active_consultations = db.query(Queue).filter(
             and_(
-                Consultation.doctor_id == doctor.id,
-                Consultation.status == "in_progress"
+                Queue.doctor_id == doctor.id,
+                Queue.status == "in_progress"
             )
         ).count()
         
@@ -157,33 +157,33 @@ def get_consultations_status(
     """Get detailed consultation status information"""
     
     # Get consultation statistics
-    total_consultations = db.query(Consultation).count()
-    active_consultations = db.query(Consultation).filter(
-        Consultation.status == "in_progress"
+    total_consultations = db.query(Queue).count()
+    active_consultations = db.query(Queue).filter(
+        Queue.status == "in_progress"
     ).count()
-    completed_today = db.query(Consultation).filter(
+    completed_today = db.query(Queue).filter(
         and_(
-            Consultation.status == "completed",
-            func.date(Consultation.updated_at) == datetime.now().date()
+            Queue.status == "completed",
+            func.date(Queue.completed_at) == datetime.now().date()
         )
     ).count()
     
     # Get recent consultations
-    recent_consultations = db.query(Consultation, User, Doctor).join(
-        User, Consultation.patient_id == User.id
+    recent_consultations = db.query(Queue, Patient, Doctor).join(
+        Patient, Queue.patient_id == Patient.id
     ).join(
-        Doctor, Consultation.doctor_id == Doctor.id
-    ).order_by(Consultation.created_at.desc()).limit(10).all()
+        Doctor, Queue.doctor_id == Doctor.id
+    ).order_by(Queue.created_at.desc()).limit(10).all()
     
     consultations_list = []
     for consultation, patient, doctor in recent_consultations:
         consultations_list.append({
             "id": consultation.id,
-            "patientName": patient.name,
+            "patientName": patient.user.name,
             "doctorId": doctor.id,
-            "status": consultation.status,
+            "status": consultation.status.value,
             "createdAt": consultation.created_at.isoformat(),
-            "updatedAt": consultation.updated_at.isoformat() if consultation.updated_at else None
+            "updatedAt": consultation.completed_at.isoformat() if consultation.completed_at else None
         })
     
     return {

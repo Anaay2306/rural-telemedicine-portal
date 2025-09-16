@@ -170,6 +170,8 @@ class QueueResponse(QueueBase):
     started_at: Optional[datetime] = None
     completed_at: Optional[datetime] = None
     estimated_wait_time: Optional[int] = None
+    patient: Optional[PatientResponse] = None
+    doctor: Optional[DoctorResponse] = None
     
     class Config:
         from_attributes = True
@@ -245,6 +247,21 @@ class SymptomAnalysisResponse(BaseModel):
     confidence: float
     emergency_required: bool
     ai_insights: AIInsights
+
+# Consultation Queue Schemas
+class ConsultationQueueCreate(BaseModel):
+    patient_name: str
+    symptoms: str
+
+class ConsultationQueueResponse(BaseModel):
+    id: int
+    patient_name: str
+    symptoms: str
+    status: str
+    joined_at: datetime
+    
+    class Config:
+        from_attributes = True
 
 class AISymptomData(BaseModel):
     symptoms: List[str]

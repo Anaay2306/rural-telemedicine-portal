@@ -11,16 +11,27 @@ router = APIRouter(prefix="/auth", tags=["authentication"])
 security = HTTPBearer()
 
 def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security), db: Session = Depends(get_db)):
+    print(f"=== AUTH DEBUG ===")
     token = credentials.credentials
+    print(f"Token received: {token[:50]}...")
+    
     email = verify_token(token)
+    print(f"Email from token: {email}")
+    
     if email is None:
+        print("Token verification failed!")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Could not validate credentials",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    
     user = db.query(User).filter(User.email == email).first()
+    print(f"User found: {user.name if user else 'None'}")
+    print(f"User role: {user.role if user else 'None'}")
+    
     if user is None:
+        print("User not found in database!")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="User not found"

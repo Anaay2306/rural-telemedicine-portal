@@ -82,15 +82,57 @@ const Consultation = () => {
 };
 
 const PatientConsultation = ({ myQueue, doctors, showJoinForm, setShowJoinForm, fetchData, activeConsultation, setActiveConsultation }) => {
+  const { user } = useContext(AuthContext);
   const [formData, setFormData] = useState({
     symptoms: '',
     doctorId: '',
     urgency: 'low'
   });
   const [submitting, setSubmitting] = useState(false);
+  const [consultationQueue, setConsultationQueue] = useState([]);
+  const [joinedQueue, setJoinedQueue] = useState(false);
+
+  // Fetch consultation queue data
+  useEffect(() => {
+    fetchConsultationQueue();
+    const interval = setInterval(fetchConsultationQueue, 30000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const fetchConsultationQueue = async () => {
+    try {
+      const response = await axios.get('/api/queue/');
+      setConsultationQueue(response.data);
+    } catch (error) {
+      console.error('Failed to fetch consultation queue:', error);
+    }
+  };
 
   const activeQueue = myQueue.find(q => q.status === 'waiting' || q.status === 'in_progress');
   const inProgress = myQueue.find(q => q.status === 'in_progress');
+
+  const handleJoinConsultationQueue = async (e) => {
+    e.preventDefault();
+    setSubmitting(true);
+
+    try {
+      const response = await axios.post('/api/queue/join', {
+        patient_name: user?.name || 'Anonymous Patient',
+        symptoms: formData.symptoms
+      });
+
+      setShowJoinForm(false);
+      setFormData({ symptoms: '', doctorId: '', urgency: 'low' });
+      setJoinedQueue(true);
+      fetchConsultationQueue();
+      alert('Successfully joined the consultation queue!');
+    } catch (error) {
+      console.error('Failed to join consultation queue:', error);
+      alert('Failed to join consultation queue. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   const handleJoinQueue = async (e) => {
     e.preventDefault();
@@ -185,11 +227,11 @@ const PatientConsultation = ({ myQueue, doctors, showJoinForm, setShowJoinForm, 
         </Card>
       )}
 
-      {/* Join Queue Form */}
-      {!activeQueue && (
+      {/* Join Consultation Queue Form */}
+      {!activeQueue && !joinedQueue && (
         <Card style={{ marginBottom: '2rem' }}>
           <CardHeader>
-            <CardTitle>Book Consultation</CardTitle>
+            <CardTitle>Join Consultation Queue</CardTitle>
             <CardSubtitle>Describe your symptoms to join the consultation queue</CardSubtitle>
           </CardHeader>
           
@@ -201,7 +243,7 @@ const PatientConsultation = ({ myQueue, doctors, showJoinForm, setShowJoinForm, 
               Join Consultation Queue
             </button>
           ) : (
-            <form onSubmit={handleJoinQueue}>
+            <form onSubmit={handleJoinConsultationQueue}>
               <div className="form-group">
                 <label className="form-label">Describe your symptoms *</label>
                 <textarea
@@ -214,29 +256,13 @@ const PatientConsultation = ({ myQueue, doctors, showJoinForm, setShowJoinForm, 
                 />
               </div>
 
-              <div className="form-group">
-                <label className="form-label">Preferred Doctor (Optional)</label>
-                <select
-                  className="form-control form-select"
-                  value={formData.doctorId}
-                  onChange={(e) => setFormData({...formData, doctorId: e.target.value})}
-                >
-                  <option value="">Any available doctor</option>
-                  {doctors.map(doctor => (
-                    <option key={doctor.id} value={doctor.id}>
-                      Dr. {doctor.user.name} - {doctor.specialization}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
               <div style={{ display: 'flex', gap: '1rem' }}>
                 <button 
                   type="submit" 
                   className="btn btn-primary"
                   disabled={submitting}
                 >
-                  {submitting ? 'Joining...' : 'Join Queue'}
+                  {submitting ? 'Joining...' : 'Join Consultation Queue'}
                 </button>
                 <button 
                   type="button"
@@ -248,6 +274,68 @@ const PatientConsultation = ({ myQueue, doctors, showJoinForm, setShowJoinForm, 
               </div>
             </form>
           )}
+        </Card>
+      )}
+
+      {/* Show queue status if joined */}
+      {joinedQueue && (
+        <Card style={{ marginBottom: '2rem', border: '2px solid #28a745' }}>
+          <CardHeader>
+            <CardTitle>✅ Successfully Joined Queue</CardTitle>
+            <CardSubtitle>You have been added to the consultation queue</CardSubtitle>
+          </CardHeader>
+          <div>
+            <p>Thank you for joining the consultation queue. A doctor will be with you shortly.</p>
+            <button 
+              onClick={() => setJoinedQueue(false)}
+              className="btn btn-secondary"
+            >
+              Join Another Queue
+            </button>
+          </div>
+        </Card>
+      )}
+
+      {/* Current Consultation Queue */}
+      {consultationQueue.length > 0 && (
+        <Card style={{ marginBottom: '2rem' }}>
+          <CardHeader>
+            <CardTitle>Current Consultation Queue</CardTitle>
+            <CardSubtitle>{consultationQueue.length} patients waiting</CardSubtitle>
+          </CardHeader>
+          <div>
+            {consultationQueue.map((item, index) => (
+              <div key={item.id} style={{ 
+                padding: '1rem', 
+                border: '1px solid #ddd', 
+                borderRadius: '5px', 
+                marginBottom: '0.5rem',
+                backgroundColor: index === 0 ? '#e8f5e8' : '#f8f9fa'
+              }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div>
+                    <h4 style={{ margin: '0 0 0.5rem 0' }}>
+                      {index === 0 ? '🔄 ' : `${index + 1}. `}
+                      {item.patient_name}
+                    </h4>
+                    <p style={{ margin: '0 0 0.5rem 0', color: '#666' }}>
+                      <strong>Symptoms:</strong> {item.symptoms}
+                    </p>
+                    <p style={{ margin: '0', fontSize: '0.9rem', color: '#888' }}>
+                      Joined: {new Date(item.joined_at).toLocaleString()}
+                    </p>
+                  </div>
+                  <div>
+                    <span className={`status ${
+                      index === 0 ? 'status-online' : 'status-busy'
+                    }`}>
+                      {index === 0 ? 'Next' : 'Waiting'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
         </Card>
       )}
 

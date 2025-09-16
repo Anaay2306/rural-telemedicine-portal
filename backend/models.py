@@ -125,6 +125,15 @@ class EmergencyAlert(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
     resolved_at = Column(DateTime)
     
+class ConsultationQueue(Base):
+    __tablename__ = "consultation_queue"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    patient_name = Column(String, nullable=False)
+    symptoms = Column(Text, nullable=False)
+    status = Column(String, default="waiting")  # waiting, in_consultation, done
+    joined_at = Column(DateTime, default=datetime.utcnow)
+
 class OutbreakAlert(Base):
     __tablename__ = "outbreak_alerts"
     

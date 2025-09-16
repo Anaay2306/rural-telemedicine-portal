@@ -1,10 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 from typing import List, Optional
 from datetime import datetime
 from database import get_db
-from models import Queue, User, Patient, Doctor, QueueStatus
-from schemas import QueueResponse, QueueCreate, QueueUpdate
+from models import Queue, User, Patient, Doctor, QueueStatus, ConsultationQueue
+from schemas import QueueResponse, QueueCreate, QueueUpdate, ConsultationQueueResponse
 from utils import calculate_wait_time, prioritize_queue
 from .auth import get_current_user
 
@@ -239,6 +239,83 @@ def cancel_queue(
     db.commit()
     
     return {"message": "Queue entry cancelled successfully"}
+
+# Doctor Dashboard endpoints
+@router.get("/api/queue", response_model=List[ConsultationQueueResponse])
+def get_waiting_patients_for_doctor(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """Get all waiting patients for doctor dashboard"""
+    print(f"=== BACKEND DEBUG ===")
+    print(f"Current user: {current_user.name if current_user else 'None'}")
+    print(f"User role: {current_user.role if current_user else 'None'}")
+    print(f"User email: {current_user.email if current_user else 'None'}")
+    
+    if current_user.role.value != "doctor":
+        print(f"Access denied: User role '{current_user.role}' is not 'doctor'")
+        raise HTTPException(status_code=403, detail="Only doctors can access this endpoint")
+    
+    # Get waiting patients from consultation queue
+    consultation_queues = db.query(ConsultationQueue).filter(
+        ConsultationQueue.status == "waiting"
+    ).order_by(ConsultationQueue.joined_at.asc()).all()
+    
+    print(f"Found {len(consultation_queues)} waiting patients")
+    for queue in consultation_queues:
+        print(f"  - {queue.patient_name}: {queue.symptoms}")
+    
+    return consultation_queues
+
+@router.post("/api/queue/start/{queue_id}")
+def start_consultation(
+    queue_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """Start consultation - sets status to 'in_consultation'"""
+    if current_user.role.value != "doctor":
+        raise HTTPException(status_code=403, detail="Only doctors can start consultations")
+    
+    consultation_queue = db.query(ConsultationQueue).filter(ConsultationQueue.id == queue_id).first()
+    if not consultation_queue:
+        raise HTTPException(status_code=404, detail="Queue entry not found")
+    
+    if consultation_queue.status != "waiting":
+        raise HTTPException(status_code=400, detail="Can only start consultation for waiting patients")
+    
+    # Update consultation queue status
+    consultation_queue.status = "in_consultation"
+    
+    db.commit()
+    db.refresh(consultation_queue)
+    
+    return {"message": "Consultation started successfully", "queue_id": queue_id, "status": "in_consultation"}
+
+@router.post("/api/queue/finish/{queue_id}")
+def finish_consultation(
+    queue_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """Finish consultation - sets status to 'done'"""
+    if current_user.role.value != "doctor":
+        raise HTTPException(status_code=403, detail="Only doctors can access this endpoint")
+    
+    consultation_queue = db.query(ConsultationQueue).filter(ConsultationQueue.id == queue_id).first()
+    if not consultation_queue:
+        raise HTTPException(status_code=404, detail="Queue entry not found")
+    
+    if consultation_queue.status != "in_consultation":
+        raise HTTPException(status_code=400, detail="Can only finish consultations that are in progress")
+    
+    # Update consultation queue status
+    consultation_queue.status = "done"
+    
+    db.commit()
+    db.refresh(consultation_queue)
+    
+    return {"message": "Consultation finished successfully", "queue_id": queue_id, "status": "done"}
 
 @router.get("/analytics/statistics")
 def get_queue_statistics(
