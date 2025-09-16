@@ -1,5 +1,5 @@
 from pydantic import BaseModel, EmailStr
-from typing import Optional, List
+from typing import Optional, List, Dict
 from datetime import datetime
 from enum import Enum
 
@@ -212,13 +212,37 @@ class OutbreakAlertResponse(OutbreakAlertBase):
 
 # AI Schemas
 class SymptomAnalysisRequest(BaseModel):
-    patient_id: int
     symptoms: List[str]
-    duration: Optional[str] = None
-    severity: Optional[int] = None
+    patient_age: Optional[int] = None
+    patient_gender: Optional[str] = None
+    symptom_description: Optional[str] = None
+
+class SimilarCase(BaseModel):
+    case_id: str
+    diagnosis: str
+    symptoms: List[str]
+    treatment: str
+    doctor_quote: str
+    doctor_name: str
+    similarity_score: float
+
+class AIInsights(BaseModel):
+    symptom_summary: str
+    contextual_analysis: str
+    follow_up_timeline: str
+    red_flags: List[str]
 
 class SymptomAnalysisResponse(BaseModel):
-    possible_conditions: List[dict]
-    recommended_actions: List[str]
-    urgency_level: int
-    suggested_specialists: List[str]
+    risk_level: str
+    possible_conditions: List[str]
+    recommendations: List[str]
+    similar_cases: List[SimilarCase]
+    confidence: float
+    emergency_required: bool
+    ai_insights: AIInsights
+
+class AISymptomData(BaseModel):
+    symptoms: List[str]
+    symptom_description: Optional[str] = None
+    patient_age: Optional[int] = None
+    patient_gender: Optional[str] = None

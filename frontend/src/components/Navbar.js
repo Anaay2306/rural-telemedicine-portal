@@ -20,7 +20,8 @@ const Navbar = () => {
     const roleSpecificItems = {
       patient: [
         { path: '/consultation', label: 'Consult', icon: '👨‍⚕️' },
-        { path: '/symptom-checker', label: 'Symptoms', icon: '🔍' }
+        { path: '/symptom-checker', label: 'Symptoms', icon: '🔍' },
+        { path: '/ai-symptom-checker', label: 'AI Check', icon: '🤖' }
       ],
       doctor: [
         { path: '/consultation', label: 'Queue', icon: '👥' }

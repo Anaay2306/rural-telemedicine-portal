@@ -10,7 +10,7 @@ A comprehensive full-stack web application designed to provide telemedicine serv
 - **Health Records**: Offline-capable medical records with search and filtering
 - **Pharmacy Management**: Real-time inventory tracking with stock alerts
 - **Emergency Services**: Emergency alert system with doctor assignment
-- **AI Symptom Checker**: Rule-based symptom analysis with specialist recommendations
+- **Advanced AI Symptom Analysis**: AI-powered analysis providing risk assessment, potential conditions, actionable recommendations, and insights from similar patient cases.
 - **Government Analytics**: Population health insights and outbreak tracking
 
 ### Technical Features
@@ -189,11 +189,13 @@ rural-telemedicine-portal/
 │   │   ├── records.py       # Health records
 │   │   ├── queues.py        # Consultation queues
 │   │   ├── emergency.py     # Emergency services
-│   │   └── ai.py           # AI features
+│   │   ├── ai.py            # Original AI features
+│   │   └── ai_routes.py     # Advanced AI Symptom Checker
 │   ├── database.py         # Database configuration
 │   ├── models.py           # SQLAlchemy models
 │   ├── schemas.py          # Pydantic schemas
 │   ├── utils.py            # Utility functions
+│   ├── ai_patient_db.py    # AI Patient Database simulation
 │   ├── main.py             # FastAPI application
 │   ├── seed_data.py        # Database seeding
 │   └── requirements.txt    # Python dependencies
@@ -249,9 +251,7 @@ rural-telemedicine-portal/
 - `GET /emergency/analytics/response-times` - Emergency analytics
 
 ### AI Features
-- `POST /ai/analyze-symptoms` - Symptom analysis
-- `GET /ai/patient-insights/{id}` - Patient insights
-- `GET /ai/outbreak-prediction` - Outbreak prediction
+- `POST /ai-symptom-checker/analyze` - Advanced symptom analysis with patient context.
 
 ## 🔒 Security Features
 
@@ -372,7 +372,7 @@ The application includes comprehensive offline support:
 ```bash
 # Drop and recreate database
 dropdb rural_telemedicine
-createdb rural_telemedicine
+createdb rural_tele telemedicine
 python seed_data.py
 ```
 

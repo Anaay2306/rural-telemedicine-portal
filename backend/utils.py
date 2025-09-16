@@ -1,9 +1,11 @@
 from passlib.context import CryptContext
 from jose import JWTError, jwt
 from datetime import datetime, timedelta
-from typing import Optional
+from typing import Optional, List
 import os
 from dotenv import load_dotenv
+
+from ai_patient_database import ai_patient_db
 
 load_dotenv()
 
@@ -67,80 +69,46 @@ def prioritize_queue(symptoms: str, patient_age: int = None, medical_history: st
     
     return priority
 
-def analyze_symptoms_ai(symptoms: list, patient_history: str = None):
-    """Simple rule-based symptom analysis (placeholder for ML model)"""
-    
-    # Common symptom patterns
+def analyze_symptoms_ai(symptoms: List[str], patient_history: str = None, patient_age: int = None, patient_gender: str = None):
+    """
+    Analyzes symptoms using the AI patient database, providing a more advanced
+    analysis than the original rule-based system.
+    """
+    ai_result = ai_patient_db.get_ai_recommendations(
+        symptoms=symptoms,
+        patient_age=patient_age,
+        patient_gender=patient_gender
+    )
+
+    # Adapt the AI result to the format expected by legacy endpoints
+    risk_map = {"low": 1, "moderate": 2, "high": 3, "critical": 4}
+    urgency_level = risk_map.get(ai_result.get("risk_level", "low"), 1)
+
+    possible_conditions = [
+        {"name": cond, "probability": ai_result.get("confidence", 0.5)} 
+        for cond in ai_result.get("possible_conditions", [])
+    ]
+
+    # Maintain specialist suggestions from the old system for compatibility
     symptom_patterns = {
-        "fever": {
-            "conditions": ["Common Cold", "Flu", "Viral Infection", "Bacterial Infection"],
-            "specialists": ["General Medicine", "Internal Medicine"],
-            "urgency": 2
-        },
-        "chest pain": {
-            "conditions": ["Heart Attack", "Angina", "Acid Reflux", "Muscle Strain"],
-            "specialists": ["Cardiology", "Emergency Medicine"],
-            "urgency": 4
-        },
-        "headache": {
-            "conditions": ["Tension Headache", "Migraine", "Sinusitis", "Hypertension"],
-            "specialists": ["Neurology", "General Medicine"],
-            "urgency": 2
-        },
-        "cough": {
-            "conditions": ["Common Cold", "Bronchitis", "Pneumonia", "Asthma"],
-            "specialists": ["Pulmonology", "General Medicine"],
-            "urgency": 2
-        },
-        "abdominal pain": {
-            "conditions": ["Gastritis", "Appendicitis", "Food Poisoning", "IBS"],
-            "specialists": ["Gastroenterology", "General Surgery"],
-            "urgency": 3
-        }
+        "fever": {"specialists": ["General Medicine", "Internal Medicine"]},
+        "chest pain": {"specialists": ["Cardiology", "Emergency Medicine"]},
+        "headache": {"specialists": ["Neurology", "General Medicine"]},
+        "cough": {"specialists": ["Pulmonology", "General Medicine"]},
+        "abdominal pain": {"specialists": ["Gastroenterology", "General Surgery"]},
     }
-    
-    possible_conditions = []
-    recommended_actions = []
-    urgency_level = 1
-    suggested_specialists = set()
-    
+    specialists_set = set()
     for symptom in symptoms:
         symptom_lower = symptom.lower()
         for pattern, data in symptom_patterns.items():
             if pattern in symptom_lower:
-                possible_conditions.extend(data["conditions"])
-                suggested_specialists.update(data["specialists"])
-                urgency_level = max(urgency_level, data["urgency"])
-    
-    # Remove duplicates and format
-    possible_conditions = list(set(possible_conditions))
-    suggested_specialists = list(suggested_specialists)
-    
-    # General recommendations based on urgency
-    if urgency_level >= 4:
-        recommended_actions = [
-            "Seek immediate emergency care",
-            "Call emergency services if symptoms worsen",
-            "Do not delay treatment"
-        ]
-    elif urgency_level >= 3:
-        recommended_actions = [
-            "Schedule urgent consultation",
-            "Monitor symptoms closely",
-            "Seek medical attention within 24 hours"
-        ]
-    else:
-        recommended_actions = [
-            "Schedule routine consultation",
-            "Rest and monitor symptoms",
-            "Maintain hydration"
-        ]
-    
+                specialists_set.update(data["specialists"])
+
     return {
-        "possible_conditions": [{"name": condition, "probability": 0.7} for condition in possible_conditions[:5]],
-        "recommended_actions": recommended_actions,
+        "possible_conditions": possible_conditions,
+        "recommended_actions": ai_result.get("recommendations", []),
         "urgency_level": urgency_level,
-        "suggested_specialists": suggested_specialists
+        "suggested_specialists": list(specialists_set)
     }
 
 def predict_medicine_demand(disease_name: str, affected_count: int, location: str):
